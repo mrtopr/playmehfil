@@ -1,120 +1,148 @@
-# Mehfil — Bollywood Music Streaming Application
+# Play Mehfil
 
-A full-stack music streaming web application for Bollywood and Indian music, featuring real-time synchronized listening rooms, AI-driven recommendations, and a production-ready edge architecture.
+> Full-stack Bollywood music streaming app with AI recommendations, AutoMix and Listen Together rooms.
+
+Full-stack music streaming web app for Bollywood/Indian music. `frontend/` is a Vite + React SPA (pages, automix, store, api, hooks); `backend/` is a Hono + TypeScript API on Prisma/PostgreSQL (Neon serverless adapter) with JWT auth, Vitest tests and an esbuild/Vercel bundle; `ml-service/` is a FastAPI microservice for ML features and recommendations; `showcase-site/` is a static promotional site.
 
 ## Features
-- **Audio streaming** with multi-bitrate support and YouTube fallback
-- **Listen Together rooms** — real-time WebSocket synchronization via PieSocket for shared playback
-- **AI recommendation engine** (FastAPI microservice) using vector embeddings and cosine similarity with reinforcement learning from listening telemetry
-- **10-band graphic equalizer** with presets via Web Audio API
-- **Synchronized lyrics** with karaoke-style scrolling and seek-on-tap
-- **Shazam-style audio recognition** via AudD integration
-- **Bollywood movie soundtrack archive** with curated discographies
-- **Progressive Web App** with offline caching (IndexedDB) and installability
-- **JWT authentication** with bcrypt password hashing, backed by PostgreSQL (Prisma ORM)
 
-## Screenshot
-
-![Mehfil Desktop Preview](preview-desktop.jpg)
+- Audio streaming with multi-bitrate support, an audio proxy and YouTube fallback
+- Listen Together rooms with real-time playback synchronization (WebSocket/PieSocket)
+- AI recommendation engine (FastAPI: `/api/ml/features`, `/api/ml/rank-search`, `/api/ml/recommend`, `/api/ml/update-profile`, `/health`) using vector embeddings, cosine similarity and listening-feedback telemetry
+- AutoMix engine (`frontend/src/automix`)
+- JWT authentication with bcryptjs hashing backed by PostgreSQL/Prisma
+- Search, playlists, liked songs, lyrics fetching and a full player UI
+- OpenAPI docs via @hono/zod-openapi + Scalar reference
+- Vitest unit tests, Playwright e2e scripts and an esbuild Vercel/Cloudflare bundle
+- Showcase landing page (`showcase-site/index.html`) and docs in `docs/`
 
 ## Tech Stack
-- **Frontend:** React 19, Vite, Zustand, React Router 7, Web Audio API, Phosphor Icons, Lucide React, Motion
-- **Backend:** Hono (TypeScript), Prisma ORM, PostgreSQL (Neon / Supabase), Zod validation, bcryptjs, JWT
-- **Edge Runtime:** Cloudflare Workers (Wrangler) with Node.js compatibility
-- **ML Service:** FastAPI, scikit-learn, NumPy (vector similarity & recommendation engine)
-- **Real-time Sync:** PieSocket WebSocket gateway
-- **Audio Sources:** JioSaavn API, YouTube fallback, Internet Archive
-- **Deployment:** Vercel / Cloudflare Pages (frontend), Cloudflare Workers / Docker (backend), Render / Railway (ML service)
+
+- Frontend: React, Vite, TypeScript, Zustand, React Router, Motion, Phosphor/Lucide icons, node-vibrant
+- Backend: Hono, @hono/node-server, @hono/zod-openapi, Prisma, Neon Postgres, Zod, bcryptjs, jsonwebtoken, Vitest
+- ML service: Python, FastAPI, Uvicorn (see `ml-service/requirements.txt`)
+- Showcase: static HTML/CSS
 
 ## Project Structure
-```
-Music-Player/
-├── frontend/                 # React 19 SPA (Vite)
-│   ├── public/               # Icons, manifest, service worker
-│   ├── src/
-│   │   ├── api/              # HTTP clients (JioSaavn, Archive, Auth, Telemetry)
-│   │   ├── automix/          # AutoMix engine (deck, analysis, DSP, workers)
-│   │   ├── components/       # UI (Player, Equalizer, Modals, Layout)
-│   │   ├── pages/            # Routes (Home, Search, Library, Artists, MovieSongs)
-│   │   ├── store/            # Zustand stores (Player, Auth, Queue, Sync)
-│   │   └── utils/            # Web Audio engine, Vibrant extractor, ML client
-│   ├── .env.example
-│   └── vite.config.js
-│
-├── backend/                  # Hono TypeScript API (Node / Cloudflare Edge)
-│   ├── api/                  # Serverless entry points (Vercel, Cloudflare)
-│   ├── prisma/               # Schema & migrations
-│   ├── src/
-│   │   ├── modules/          # Auth, Telemetry, Search, YouTube, Albums, Artists, etc.
-│   │   ├── app.ts            # Hono routing & middleware
-│   │   └── server.ts         # Dual runtime server
-│   ├── .env.example
-│   ├── wrangler.toml
-│   └── package.json
-│
-├── ml-service/               # Python FastAPI Recommendation Engine
-│   ├── main.py               # Cosine vector matcher & endpoints
-│   ├── seed_data.py          # Data seeding
-│   └── requirements.txt
-│
-├── showcase-site/            # Static marketing page
-│
-└── LICENSE                   # MIT License
+
+```text
+.github/
+  workflows/
+  copilot-instructions.md
+backend/
+  api/
+  prisma/
+  src/
+  .env.example
+  .gitignore
+  README.md
+  package.json
+  restart-backend.ps1
+  start-and-test.ps1
+  start-and-test2.ps1
+  start-server.bat
+  test-audio-proxy.mjs
+  test-full.ps1
+  test-lyrics.mjs
+  test-server.ps1
+  tsconfig.json
+  tsx.json
+  vercel.json
+  wrangler.toml
+docs/
+  API_DOCS.md
+  AUTOMIX_DESIGN.md
+frontend/
+  e2e/
+  playwright-report/
+  public/
+  src/
+  styles/
+  test-results/
+  .env.example
+  PRODUCTION.md
+  bun.lock
+  fetch-icons.js
+  index.html
+  package.json
+  playwright.config.js
+  styles.css
+  vercel.json
+  vite.config.js
+  vitest.config.js
+ml-service/
+  Dockerfile
+  main.py
+  requirements.txt
+  seed_data.py
+showcase-site/
+  assets/
+  index.html
+.gitignore
+LICENSE
+README.md
+README.old.md
+app-screenshot.png
+bunfig.toml
+dp.png
+google3331008d037c388d.html
+mehfil-logo.png
+preview-desktop.jpg
+... +1 more files
 ```
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js >= 18
-- Python >= 3.10 (for ML service)
-- PostgreSQL database (Neon, Supabase, or local)
 
-### Backend
+- Node.js 20+ and npm
+- PostgreSQL database (Neon, Supabase or local)
+- Python 3.10+ for the optional ML service
+- Optional third-party tokens for lyrics/audio metadata
+
+### Installation
+
 ```bash
-cd backend
-cp .env.example .env
-# Edit .env: set DATABASE_URL, JWT_SECRET, FRONTEND_URL
-npm install
-npx prisma generate
-npx prisma db push
-npm run dev
-# API runs on http://localhost:3000
+cd backend && npm install && npx prisma generate && npx prisma db push
+cd ../frontend && npm install
+cd ../ml-service && pip install -r requirements.txt
 ```
 
-### Frontend
-```bash
-cd frontend
-cp .env.example .env
-# Leave VITE_API_URL empty for Vite proxy, or set to backend URL
-npm install
-npm run dev
-# App runs on http://localhost:5173
-```
+### Run
 
-### ML Service (Optional)
 ```bash
-cd ml-service
-python -m venv venv
-source venv/bin/activate  # Windows: .\venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+# backend (http://localhost:3000 or configured port)
+cd backend && npm run dev
+# frontend
+cd frontend && npm run dev
+# ML service (http://localhost:8000)
+cd ml-service && uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 ### Environment Variables
-Backend (`.env`):
-- `DATABASE_URL` — PostgreSQL connection string (required)
-- `JWT_SECRET` — Strong random string (required)
-- `FRONTEND_URL` — CORS origin(s), e.g. `http://localhost:5173`
-- `AUDD_API_TOKEN` — Optional, for audio recognition
-- `LASTFM_API_KEY` / `LASTFM_API_SECRET` — Optional, for scrobbling
-- `LISTENBRAINZ_TOKEN` — Optional, for scrobbling
 
-Frontend (`.env`):
-- `VITE_API_URL` — Backend URL (empty = Vite proxy)
-- `VITE_ML_SERVICE_URL` — ML service URL, e.g. `http://localhost:8000`
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string used by Prisma |
+| `JWT_SECRET` | Secret for signing auth tokens |
+| `FRONTEND_URL` | Allowed frontend origin / callback base |
+| `AUDD_API_TOKEN` | Audio recognition API token (lyrics/metadata lookup) |
+| `LASTFM_API_KEY`, `LASTFM_API_SECRET` | Last.fm API credentials for artist/track metadata |
+| `LISTENBRAINZ_TOKEN` | ListenBrainz user token for listening history features |
 
-## Author
-Sachin Kumar ([@mrtopr](https://github.com/mrtopr))
+## Usage
 
-## License
-This project is licensed under the [MIT License](LICENSE).
+- Backend: `npm run build`, `npm test`, `npm run prisma:push`, `npm run prisma:generate`; see `backend/API_DOCS.md` (moved to `docs/API_DOCS.md`) for the REST reference.
+- Frontend: `npm run dev`, `npm run build`, `npm test`, `npm run test:e2e` (Playwright).
+- ML service is optional; run it when you want live recommendations.
+
+## Notes
+
+- Screenshots and brand assets (`app-screenshot.png`, `preview-desktop.jpg`, `screenshot-mobile.png`, `dp.png`, `mehfil-logo.png`) remain in the project root.
+- Helper start/test scripts (`restart-backend.ps1`, `start-and-test*.ps1`, `test-*.mjs`, `start-server.bat`) remain in `backend/`; runtime logs were removed during tidy; API docs moved to `docs/` alongside `AUTOMIX_DESIGN.md`.
+- Original README preserved as `README.old.md`.
+
+## Links
+
+- **Repository:** [https://github.com/mrtopr/playmehfil](https://github.com/mrtopr/playmehfil.git)
+- **Category:** Web Apps
