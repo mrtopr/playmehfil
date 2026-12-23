@@ -25,21 +25,25 @@ export const API_BASE_URL = (() => {
 
     // 3. Auto-detection fallback
     if (!baseUrl) {
-        // Native shells (Capacitor https://localhost, Electron mehfil://app)
-        // must talk to the production API — localhost detection below would
-        // otherwise point them at a dev backend that doesn't exist on device.
+        // Native shells must talk to the production API — localhost detection
+        // below would otherwise point them at a dev backend that doesn't exist
+        // on device. NOTE: window.Capacitor may not be injected yet when this
+        // module evaluates, so also detect Capacitor's default https://localhost.
         const cap = window.Capacitor;
-        const isNativeShell = window.location.protocol === 'mehfil:'
-            || (cap && (typeof cap.isNativePlatform === 'function' ? cap.isNativePlatform() : !!cap.Plugins?.CapacitorHttp));
+        const isNativePlatform = !!(cap?.isNativePlatform?.() || cap?.getPlatform?.() === 'android' || cap?.getPlatform?.() === 'ios');
+        const isCapacitorLocalhost = window.location.protocol === 'https:' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        const isNativeShell = window.location.protocol === 'mehfil:' || window.location.protocol === 'capacitor:' || window.location.protocol === 'ionic:' || isNativePlatform || isCapacitorLocalhost;
         if (isNativeShell) {
             baseUrl = 'https://mehfil-music.vercel.app';
-        } else if (window.location.protocol === 'file:') baseUrl = 'http://localhost:3001';
-        else {
+        } else if (window.location.protocol === 'file:') {
+            baseUrl = 'http://localhost:3001';
+        } else {
             const host = window.location.hostname;
             const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '::1';
             const isPrivateIp = /^(10\.|172\.(1[6-9]|2\d|3[0-1])\.|192\.168\.)/.test(host);
 
-            if (isLocalHost || isPrivateIp) {
+            // Plain http localhost = local dev server; use local backend.
+            if ((isLocalHost && window.location.protocol === 'http:') || isPrivateIp) {
                 baseUrl = `http://${host}:3001`;
             }
         }
@@ -102,10 +106,13 @@ export async function apiFetch(path, params = {}) {
         // Fallback for YouTube endpoints if primary backend is remote and returns 404 or fails
         if ((!res || !res.ok) && path.startsWith('/api/youtube')) {
             try {
-                const localUrl = new URL('http://localhost:3001' + path);
-                Object.entries(params).forEach(([k, v]) => localUrl.searchParams.set(k, v));
-                const localRes = await fetch(localUrl.toString());
-                if (localRes.ok) res = localRes;
+                const isNativeShell = !!(window.Capacitor) || window.location.protocol === 'mehfil:';
+                if (!isNativeShell) {
+                    const localUrl = new URL('http://localhost:3001' + path);
+                    Object.entries(params).forEach(([k, v]) => localUrl.searchParams.set(k, v));
+                    const localRes = await fetch(localUrl.toString());
+                    if (localRes.ok) res = localRes;
+                }
             } catch (fallbackErr) {}
         }
 
@@ -181,7 +188,7 @@ export function getAudioUrl(downloadUrls) {
     if (!url) return null;
     // YouTube stream paths must go through the backend proxy with http (never https on localhost)
     if (url.startsWith('/api/youtube')) {
-        const base = (API_BASE_URL && !API_BASE_URL.includes('vercel.app')) ? API_BASE_URL : 'http://localhost:3001';
+        const base = API_BASE_URL || 'http://localhost:3001';
         return base + url;
     }
     if (url.startsWith('/')) {

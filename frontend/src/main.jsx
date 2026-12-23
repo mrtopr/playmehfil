@@ -30,9 +30,21 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 // IMPORTANT: never run the SW in dev. It is cache-first for JS/CSS, which makes
 // Vite serve stale modules and hides every code change behind an old cache.
 // Skip registration in native shells (Capacitor/Electron) to avoid "Failed to update a ServiceWorker" errors.
-const isNativeShell = !!(window.Capacitor) || window.location.protocol === 'mehfil:' || !!(window.mehfilElectron);
-if ('serviceWorker' in navigator && !isNativeShell) {
-    if (import.meta.env.PROD) {
+// Also actively unregister any leftover SW in native shells (old installs may have one cached).
+const isNativeShell = !!(window.Capacitor) || window.location.protocol === 'mehfil:' || !!(window.mehfilElectron) || (window.location.protocol === 'https:' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
+if ('serviceWorker' in navigator) {
+    if (isNativeShell) {
+        navigator.serviceWorker.getRegistrations()
+            .then(regs => Promise.all(regs.map(reg => reg.unregister())))
+            .then(async () => {
+                if (window.caches) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+                console.log('Service Worker: unregistered in native shell');
+            })
+            .catch(() => {});
+    } else if (import.meta.env.PROD) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/service-worker.js')
                 .then(reg => {
