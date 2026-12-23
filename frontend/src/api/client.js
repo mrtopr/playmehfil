@@ -34,7 +34,7 @@ export const API_BASE_URL = (() => {
         const isCapacitorLocalhost = window.location.protocol === 'https:' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
         const isNativeShell = window.location.protocol === 'mehfil:' || window.location.protocol === 'capacitor:' || window.location.protocol === 'ionic:' || isNativePlatform || isCapacitorLocalhost;
         if (isNativeShell) {
-            baseUrl = 'https://mehfil-music.vercel.app';
+            baseUrl = 'https://playmehfil.vercel.app';
         } else if (window.location.protocol === 'file:') {
             baseUrl = 'http://localhost:3001';
         } else {
