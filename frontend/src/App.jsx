@@ -171,27 +171,50 @@ function AppContent() {
     // Lock-screen / notification / headset commands arrive from the native
     // PlaybackService and are applied to the same store. No-op on web.
     useEffect(() => {
-        const plugin = window.Capacitor?.Plugins?.MehfilMedia;
+        // NOTE: this must never throw — an exception here during React's
+        // commit unmounts the whole tree (black screen in the Android app).
+        // Capacitor's Plugins proxy returns the listener handle synchronously
+        // (not a Promise), so normalise with Promise.resolve and guard all.
+        let plugin;
+        try { plugin = window.Capacitor?.Plugins?.MehfilMedia; } catch { return undefined; }
         if (!plugin?.addListener) return undefined;
-        plugin.requestNotifications?.().catch(() => { });
+        try {
+            const r = plugin.requestNotifications?.();
+            if (r && typeof r.catch === 'function') r.catch(() => { });
+        } catch { }
         let handle = null;
-        plugin.addListener('mediaCommand', ({ command, positionMs } = {}) => {
-            const s = usePlayerStore.getState();
-            switch (command) {
-                case 'play': if (!s.isPlaying) s.togglePlay(); break;
-                case 'pause':
-                case 'stop': if (s.isPlaying) s.togglePlay(); break;
-                case 'next': s.nextSong(); break;
-                case 'prev': s.prevSong(); break;
-                case 'seek':
-                    if (Number.isFinite(positionMs) && s.duration > 0) {
-                        s.seek(Math.min(100, Math.max(0, (positionMs / 1000 / s.duration) * 100)));
-                    }
-                    break;
-                default: break;
+        let listenerResult;
+        try {
+            listenerResult = plugin.addListener('mediaCommand', ({ command, positionMs } = {}) => {
+                const s = usePlayerStore.getState();
+                switch (command) {
+                    case 'play': if (!s.isPlaying) s.togglePlay(); break;
+                    case 'pause':
+                    case 'stop': if (s.isPlaying) s.togglePlay(); break;
+                    case 'next': s.nextSong(); break;
+                    case 'prev': s.prevSong(); break;
+                    case 'seek':
+                        if (Number.isFinite(positionMs) && s.duration > 0) {
+                            s.seek(Math.min(100, Math.max(0, (positionMs / 1000 / s.duration) * 100)));
+                        }
+                        break;
+                    default: break;
+                }
+            });
+        } catch (error) {
+            console.error('[Mehfil] MediaCommand listener failed:', error);
+            return undefined;
+        }
+        return () => {
+            try {
+                const removeHandle = handle?.remove?.();
+                if (removeHandle && typeof removeHandle.catch === 'function') {
+                    removeHandle.catch(() => {});
+                }
+            } catch (error) {
+                console.error('[Mehfil] MediaCommand listener cleanup failed:', error);
             }
-        }).then((h) => { handle = h; }).catch(() => { });
-        return () => { handle?.remove?.().catch(() => { }); };
+        };
     }, []);
 
     useEffect(() => {

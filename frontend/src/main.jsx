@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import ErrorBoundary from './components/common/ErrorBoundary';
 
 // Import all stylesheets in the correct order
 import '../styles.css';
@@ -19,14 +20,18 @@ import '../styles/universes.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-        <App />
+        <ErrorBoundary>
+            <App />
+        </ErrorBoundary>
     </React.StrictMode>
 );
 
 // ── Service Worker Registration ──
 // IMPORTANT: never run the SW in dev. It is cache-first for JS/CSS, which makes
 // Vite serve stale modules and hides every code change behind an old cache.
-if ('serviceWorker' in navigator) {
+// Skip registration in native shells (Capacitor/Electron) to avoid "Failed to update a ServiceWorker" errors.
+const isNativeShell = !!(window.Capacitor) || window.location.protocol === 'mehfil:' || !!(window.mehfilElectron);
+if ('serviceWorker' in navigator && !isNativeShell) {
     if (import.meta.env.PROD) {
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/service-worker.js')
