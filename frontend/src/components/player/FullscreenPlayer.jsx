@@ -8,6 +8,7 @@ import {
     Clock, FolderPlus, X
 } from '../common/LordIcon';
 import { VolumeToggleIcon } from '../../components/icons/VolumeToggleIcon';
+import { PictureInPicture2 } from 'lucide-react';
 
 import { usePlayerStore } from '../../store/usePlayerStore';
 import { usePlaylistStore } from '../../store/usePlaylistStore';
@@ -699,6 +700,7 @@ export default function FullscreenPlayer({ visible, onClose }) {
     const setQueueOpen = usePlayerStore(state => state.setQueueOpen);
     const setEqualizerOpen = usePlayerStore(state => state.setEqualizerOpen);
     const setFullScreen = usePlayerStore(state => state.setFullScreen);
+    const minimizeToFloating = usePlayerStore(state => state.minimizeToFloating);
     const sleepTimer = usePlayerStore(state => state.sleepTimer);
     const setSleepTimerOpen = usePlayerStore(state => state.setSleepTimerOpen);
 
@@ -999,6 +1001,19 @@ export default function FullscreenPlayer({ visible, onClose }) {
                     aria-label="Close player"
                 >
                     {isMobile ? <ArrowLeft size={20} /> : <ChevronDown size={24} />}
+                </button>
+
+                <button
+                    onClick={minimizeToFloating}
+                    style={{
+                        background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff',
+                        width: '42px', height: '42px', borderRadius: '50%', cursor: 'pointer', marginLeft: '10px',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto'
+                    }}
+                    aria-label="Minimize to floating player"
+                    title="Minimize to floating player"
+                >
+                    <PictureInPicture2 size={20} />
                 </button>
 
                 {!isMobile && (

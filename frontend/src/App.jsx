@@ -5,10 +5,13 @@ import { usePlaylistStore } from './store/usePlaylistStore';
 import { useAuthStore } from './store/useAuthStore';
 import { useUniverseStore } from './store/useUniverseStore';
 import { themeManager } from './utils/themeManager';
-import { API_BASE_URL } from './api/client';
+import { API_BASE_URL, getImageUrl } from './api/client';
+import { getSafeImage } from './utils/helpers.js';
 import Sidebar from './components/layout/Sidebar';
 import TopBar from './components/layout/TopBar';
 import MiniPlayer from './components/player/MiniPlayer';
+import FloatingBubblePlayer from './components/player/FloatingBubblePlayer';
+import FloatingPlayerCard from './components/player/FloatingPlayerCard';
 import FullscreenPlayer from './components/player/FullscreenPlayer';
 import YouTubeHiddenPlayer from './components/player/YouTubeHiddenPlayer';
 import QueuePanel from './components/player/QueuePanel';
@@ -43,8 +46,18 @@ function AppContent() {
     const sleepVisible = usePlayerStore(state => state.isSleepTimerOpen);
     const setSleepVisible = usePlayerStore(state => state.setSleepTimerOpen);
     const currentSong = usePlayerStore(state => state.currentSong);
-    // MiniPlayer shows whenever there's a current song (including YT songs now handled natively)
-    const showMiniPlayer = !fsVisible && !!currentSong;
+    const playerMode = usePlayerStore(state => state.playerMode);
+    const electronFloating = usePlayerStore(state => state.electronFloating);
+    const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 768);
+    useEffect(() => {
+        const onResize = () => setIsMobileViewport(window.innerWidth <= 768);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+    const isFloating = playerMode === 'floating' && !electronFloating;
+    // MiniPlayer shows whenever there's a current song (including YT songs now handled natively),
+    // unless the user minimized into the floating player.
+    const showMiniPlayer = !fsVisible && !!currentSong && playerMode !== 'floating';
 
     const colors = usePlayerStore(state => state.albumColors);
 
@@ -96,6 +109,90 @@ function AppContent() {
         root.style.setProperty('--album-accent-rgb', colors.accentRGB);
         root.style.setProperty('--album-secondary', colors.secondary);
     }, [colors]);
+
+    // ── Electron floating window bridge ──
+    // No-op in the browser. In the desktop shell the main window hides while
+    // detached and this keeps the float window's UI in sync (throttled) and
+    // applies commands coming back from it (play/next/seek/expand...).
+    useEffect(() => {
+        const bridge = window.mehfilElectron;
+        if (!bridge?.onCommand || !bridge?.sendPlayerState) return undefined;
+
+        const clean = (v) => (v || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'");
+        let lastSent = 0;
+        const sendSnapshot = () => {
+            const now = Date.now();
+            if (now - lastSent < 250) return;
+            lastSent = now;
+            const s = usePlayerStore.getState();
+            bridge.sendPlayerState({
+                hasSong: !!s.currentSong,
+                title: clean(s.currentSong?.title),
+                artist: clean(s.currentSong?.primaryArtists || s.currentSong?.subtitle),
+                image: s.currentSong ? getSafeImage(s.currentSong.image, getImageUrl) : '',
+                isPlaying: s.isPlaying,
+                progress: s.progress || 0,
+                currentTime: s.currentTime || 0,
+                duration: s.duration || 0,
+                volume: s.volume,
+                isMuted: s.isMuted,
+            });
+        };
+        const unsubscribe = usePlayerStore.subscribe(sendSnapshot);
+        sendSnapshot();
+
+        const offCommand = bridge.onCommand((command, payload) => {
+            const s = usePlayerStore.getState();
+            switch (command) {
+                case 'toggle': s.togglePlay(); break;
+                case 'next': s.nextSong(); break;
+                case 'prev': s.prevSong(); break;
+                case 'seek': if (Number.isFinite(payload)) s.seek(payload); break;
+                case 'mute': s.toggleMute(); break;
+                case 'queue': bridge.restoreMain(); s.setQueueOpen(true); break;
+                case 'expand':
+                    bridge.restoreMain();
+                    s.setPlayerMode('docked');
+                    s.setFullScreen(true);
+                    break;
+                case 'restore':
+                case 'close':
+                    bridge.restoreMain();
+                    s.setPlayerMode('docked');
+                    break;
+                default: break;
+            }
+        });
+
+        return () => { unsubscribe(); offCommand?.(); };
+    }, []);
+
+    // ── Android (Capacitor) native media bridge ──
+    // Lock-screen / notification / headset commands arrive from the native
+    // PlaybackService and are applied to the same store. No-op on web.
+    useEffect(() => {
+        const plugin = window.Capacitor?.Plugins?.MehfilMedia;
+        if (!plugin?.addListener) return undefined;
+        plugin.requestNotifications?.().catch(() => { });
+        let handle = null;
+        plugin.addListener('mediaCommand', ({ command, positionMs } = {}) => {
+            const s = usePlayerStore.getState();
+            switch (command) {
+                case 'play': if (!s.isPlaying) s.togglePlay(); break;
+                case 'pause':
+                case 'stop': if (s.isPlaying) s.togglePlay(); break;
+                case 'next': s.nextSong(); break;
+                case 'prev': s.prevSong(); break;
+                case 'seek':
+                    if (Number.isFinite(positionMs) && s.duration > 0) {
+                        s.seek(Math.min(100, Math.max(0, (positionMs / 1000 / s.duration) * 100)));
+                    }
+                    break;
+                default: break;
+            }
+        }).then((h) => { handle = h; }).catch(() => { });
+        return () => { handle?.remove?.().catch(() => { }); };
+    }, []);
 
     useEffect(() => {
         // Initialize Theme Manager, then apply active Universe skin on top
@@ -167,6 +264,13 @@ function AppContent() {
                     onExpand={() => setFsVisible(true)}
                     onQueue={() => setQueueVisible(true)}
                 />
+            )}
+
+            {/* Minimized floating player: circular bubble on mobile, card on desktop */}
+            {isFloating && !fsVisible && !!currentSong && (
+                isMobileViewport
+                    ? <FloatingBubblePlayer />
+                    : <FloatingPlayerCard onQueue={() => setQueueVisible(true)} />
             )}
 
             {/* YouTube IFrame API — invisible audio engine for YT songs */}

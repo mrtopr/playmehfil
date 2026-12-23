@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src * data:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>Mehfil — Floating Player</title>
+  <link rel="stylesheet" href="./float.css" />
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="progress">
+      <div class="progress-fill" id="progressFill"></div>
+      <input id="progressInput" type="range" min="0" max="100" value="0" aria-label="Seek" />
+    </div>
+
+    <div class="body" title="Drag to move">
+      <img class="art" id="art" alt="" draggable="false" />
+      <div class="titles">
+        <div class="title" id="title">Nothing playing</div>
+        <div class="artist" id="artist">Mehfil</div>
+        <div class="times"><span id="currentTime">0:00</span><span id="duration">0:00</span></div>
+      </div>
+      <div class="window-btns">
+        <button id="expandBtn" title="Open fullscreen player" aria-label="Open fullscreen player">&#x2922;</button>
+        <button id="closeBtn" title="Back to Mehfil" aria-label="Back to Mehfil">&#x2715;</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="prevBtn" title="Previous" aria-label="Previous">&#x23EE;</button>
+      <button id="playBtn" class="play" title="Play / Pause" aria-label="Play / Pause">&#x25B6;</button>
+      <button id="nextBtn" title="Next" aria-label="Next">&#x23ED;</button>
+      <span class="spacer"></span>
+      <button id="muteBtn" title="Mute / Unmute" aria-label="Mute / Unmute">&#x1F50A;</button>
+      <button id="queueBtn" title="Queue" aria-label="Queue">&#x2630;</button>
+    </div>
+  </div>
+  <script src="./float.js"></script>
+</body>
+</html>

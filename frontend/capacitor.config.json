@@ -1,0 +1,8 @@
+{
+  "appId": "com.mehfil.player",
+  "appName": "Mehfil",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

@@ -7,6 +7,10 @@ export default defineConfig({
     plugins: [react()],
     server: {
         port: 5173,
+        watch: {
+            // Native shells live in-tree; don't reload the dev page on their build output.
+            ignored: ['**/android/**', '**/electron/**', '**/release/**']
+        },
         proxy: {
             '/api': {
                 target: 'http://localhost:3001',

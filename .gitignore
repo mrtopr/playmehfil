@@ -19,6 +19,14 @@ backend/.env
 # ─────────────────────────────────────────
 frontend/dist/
 backend/dist/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/local.properties
+frontend/android/.gradle/
+frontend/android/keystore.properties
+frontend/android/*.keystore
+frontend/release/
+frontend/node_modules/.package-lock.json
 .vite/
 playwright-report/
 test-results/

@@ -424,12 +424,73 @@ const persistMixTransitionsDebounced = (playlistId, transitions) => {
     }, 400);
 };
 
+// ── Media Session (lock screen / notification / hardware media keys) ──
+// The OS renders this UI, so keep it complete: metadata + artwork, live
+// playback state, and a seek position the lock-screen scrubber can use.
+const updateMediaSessionMetadata = (song) => {
+    if (!song || !('mediaSession' in navigator)) return;
+    try {
+        const src = getImageUrl(song.image);
+        const clean = (v) => (v || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'");
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: clean(song.title) || 'Unknown',
+            artist: clean(song.primaryArtists || song.subtitle) || 'Unknown',
+            album: clean(song.album?.title || song.album || '') || undefined,
+            artwork: src ? [
+                { src, sizes: '96x96', type: 'image/jpeg' },
+                { src, sizes: '512x512', type: 'image/jpeg' },
+            ] : [],
+        });
+    } catch { }
+};
+
+// Mirror the same state into the native Android playback service when
+// running inside Capacitor (no-op in browser/Electron). This is what makes
+// the custom lock-screen player + media notification work on Android.
+const syncNativeMedia = () => {
+    try {
+        const plugin = window.Capacitor?.Plugins?.MehfilMedia;
+        if (!plugin?.sync) return;
+        const s = usePlayerStore.getState();
+        const clean = (v) => (v || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'");
+        plugin.sync({
+            hasSong: !!s.currentSong,
+            title: clean(s.currentSong?.title),
+            artist: clean(s.currentSong?.primaryArtists || s.currentSong?.subtitle),
+            image: s.currentSong ? getImageUrl(s.currentSong.image) : '',
+            durationMs: Math.round((s.duration || 0) * 1000),
+            positionMs: Math.round((s.currentTime || 0) * 1000),
+            isPlaying: !!s.isPlaying,
+        }).catch(() => { });
+    } catch { }
+};
+
+const syncMediaSessionPlayback = () => {
+    syncNativeMedia();
+    if (!('mediaSession' in navigator)) return;
+    try {
+        const s = usePlayerStore.getState();
+        navigator.mediaSession.playbackState = !s.currentSong ? 'none' : (s.isPlaying ? 'playing' : 'paused');
+        if (s.duration > 0 && Number.isFinite(s.duration) && Number.isFinite(s.currentTime)) {
+            navigator.mediaSession.setPositionState({
+                duration: s.duration,
+                position: Math.min(Math.max(s.currentTime, 0), s.duration),
+                playbackRate: s.isPlaying ? 1 : 0,
+            });
+        }
+    } catch { }
+};
+
 export const usePlayerStore = create((set, get) => ({
 
     // ── State ──
     isPlaying: false,
     currentSong: null,
     isFullScreen: false,
+    // 'docked' = bottom mini bar, 'floating' = minimized bubble (mobile) /
+    // detachable card (desktop) / Electron float window.
+    playerMode: (() => { try { return localStorage.getItem('mehfil_player_mode') || 'docked'; } catch { return 'docked'; } })(),
+    electronFloating: false,
     isQueueOpen: false,
     isEqualizerOpen: false,
     isSleepTimerOpen: false,
@@ -526,6 +587,24 @@ export const usePlayerStore = create((set, get) => ({
     isVideoMode: false,
 
     setFullScreen: (val) => set({ isFullScreen: val }),
+    setPlayerMode: (val) => {
+        try { localStorage.setItem('mehfil_player_mode', val); } catch { }
+        if (val !== 'floating') set({ playerMode: val, electronFloating: false });
+        else set({ playerMode: val });
+    },
+    // Minimize: leave fullscreen, show the floating player. In the Electron
+    // shell this also detaches the real always-on-top float window.
+    minimizeToFloating: () => {
+        try { localStorage.setItem('mehfil_player_mode', 'floating'); } catch { }
+        const electronFloating = !!window.mehfilElectron;
+        set({ isFullScreen: false, playerMode: 'floating', electronFloating });
+        try { window.mehfilElectron?.detachFloating(); } catch { }
+    },
+    restoreDocked: () => {
+        try { localStorage.setItem('mehfil_player_mode', 'docked'); } catch { }
+        set({ isFullScreen: false, playerMode: 'docked', electronFloating: false });
+        try { window.mehfilElectron?.restoreMain(); } catch { }
+    },
     setVideoMode: (val) => set({ isVideoMode: val }),
     toggleVideoMode: () => set(state => ({ isVideoMode: !state.isVideoMode })),
     setQueueOpen: (val) => set({ isQueueOpen: val }),
@@ -892,14 +971,9 @@ export const usePlayerStore = create((set, get) => ({
             }
         }, blendMs + 200);
 
-        // Update Media Session
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({
-                title: song.title?.replace(/&quot;/g, '"') || 'Unknown',
-                artist: song.primaryArtists || song.subtitle || 'Unknown',
-                artwork: [{ src: getImageUrl(song.image), sizes: '500x500' }]
-            });
-        }
+        // Update Media Session (lock screen / notification)
+        updateMediaSessionMetadata(song);
+        syncMediaSessionPlayback();
 
         // Dynamic Colors
         if (song.image) {
@@ -945,6 +1019,7 @@ export const usePlayerStore = create((set, get) => ({
                 else ytPlayer.playVideo?.();
             }
             set({ isPlaying: !isPlaying });
+            syncMediaSessionPlayback();
             broadcastHostState();
             return;
         }
@@ -958,6 +1033,7 @@ export const usePlayerStore = create((set, get) => ({
             audio.play().catch(() => { });
         }
         set({ isPlaying: !isPlaying });
+        syncMediaSessionPlayback();
         broadcastHostState();
     },
 
@@ -1098,6 +1174,7 @@ export const usePlayerStore = create((set, get) => ({
             }
             const newTime = (pct / 100) * (duration || 0);
             set({ progress: pct, currentTime: newTime });
+            syncMediaSessionPlayback();
             broadcastHostState();
             return;
         }
@@ -1106,7 +1183,8 @@ export const usePlayerStore = create((set, get) => ({
         if (!audio.duration) return;
         audio.currentTime = (pct / 100) * audio.duration;
         // Reset flags on manual seek
-        set({ isPrepared: false, isTransitioning: false });
+        set({ isPrepared: false, isTransitioning: false, currentTime: audio.currentTime, progress: pct });
+        syncMediaSessionPlayback();
         broadcastHostState();
     },
 
@@ -1364,13 +1442,8 @@ export const usePlayerStore = create((set, get) => ({
         logPlaybackEvent({ track: normalised, eventType: 'play_started' });
         get().fetchLyricsForSong(normalised);
 
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.metadata = new MediaMetadata({
-                title: normalised.title?.replace(/&quot;/g, '"') || 'Unknown',
-                artist: normalised.primaryArtists || normalised.subtitle || 'Unknown',
-                artwork: [{ src: getImageUrl(normalised.image), sizes: '500x500' }],
-            });
-        }
+        updateMediaSessionMetadata(normalised);
+        syncMediaSessionPlayback();
     },
 
     // ── AutoMix Engine Handlers ──
@@ -1744,6 +1817,7 @@ const attachAudioListeners = () => {
         const store = usePlayerStore.getState();
         if (e.target === (store.activeChannel === 'A' ? audioA : audioB)) {
             usePlayerStore.setState({ isPlaying: false });
+            syncMediaSessionPlayback();
         }
     };
 
@@ -1751,6 +1825,7 @@ const attachAudioListeners = () => {
         const store = usePlayerStore.getState();
         if (e.target === (store.activeChannel === 'A' ? audioA : audioB)) {
             usePlayerStore.setState({ isPlaying: true });
+            syncMediaSessionPlayback();
         }
     };
 
@@ -1775,12 +1850,40 @@ const attachAudioListeners = () => {
     audioA.onloadedmetadata = handleLoadedMetadata;
     audioB.onloadedmetadata = handleLoadedMetadata;
 
-    // MediaSession
+    // MediaSession — lock screen / notification / headset / media keys.
+    // Handlers are property-style assignments so HMR overwrites cleanly.
     if ('mediaSession' in navigator) {
-        navigator.mediaSession.setActionHandler('play', () => usePlayerStore.getState().togglePlay());
-        navigator.mediaSession.setActionHandler('pause', () => usePlayerStore.getState().togglePlay());
-        navigator.mediaSession.setActionHandler('previoustrack', () => usePlayerStore.getState().prevSong());
-        navigator.mediaSession.setActionHandler('nexttrack', () => usePlayerStore.getState().nextSong());
+        const ms = navigator.mediaSession;
+        const st = () => usePlayerStore.getState();
+        try { ms.setActionHandler('play', () => { if (!st().isPlaying) st().togglePlay(); }); } catch { }
+        try { ms.setActionHandler('pause', () => { if (st().isPlaying) st().togglePlay(); }); } catch { }
+        try { ms.setActionHandler('stop', () => { if (st().isPlaying) st().togglePlay(); }); } catch { }
+        try { ms.setActionHandler('previoustrack', () => st().prevSong()); } catch { }
+        try { ms.setActionHandler('nexttrack', () => st().nextSong()); } catch { }
+        // Lock-screen scrubber: seekto carries an absolute time in seconds.
+        try {
+            ms.setActionHandler('seekto', (details) => {
+                const s = st();
+                if (details?.seekTime != null && s.duration > 0) {
+                    s.seek(Math.min(100, Math.max(0, (details.seekTime / s.duration) * 100)));
+                }
+            });
+        } catch { }
+        try {
+            ms.setActionHandler('seekbackward', (details) => {
+                const s = st();
+                const by = details?.seekOffset || 10;
+                if (s.duration > 0) s.seek(Math.max(0, ((s.currentTime - by) / s.duration) * 100));
+            });
+        } catch { }
+        try {
+            ms.setActionHandler('seekforward', (details) => {
+                const s = st();
+                const by = details?.seekOffset || 10;
+                if (s.duration > 0) s.seek(Math.min(100, ((s.currentTime + by) / s.duration) * 100));
+            });
+        } catch { }
+        syncMediaSessionPlayback();
     }
 };
 

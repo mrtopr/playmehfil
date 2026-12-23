@@ -9,6 +9,7 @@ import { usePlayerStore } from '../../store/usePlayerStore';
 import { getImageUrl } from '../../api/client.js';
 import { formatTime, decodeEntities, getSafeImage } from '../../utils/helpers.js';
 import Tooltip from '../common/Tooltip';
+import { PictureInPicture2 } from 'lucide-react';
 
 export default function MiniPlayer({ onExpand, onQueue }) {
     const currentSong = usePlayerStore(state => state.currentSong);
@@ -24,6 +25,7 @@ export default function MiniPlayer({ onExpand, onQueue }) {
     const seek = usePlayerStore(state => state.seek);
     const setVolume = usePlayerStore(state => state.setVolume);
     const toggleMute = usePlayerStore(state => state.toggleMute);
+    const minimizeToFloating = usePlayerStore(state => state.minimizeToFloating);
     const isVideoMode = usePlayerStore(state => state.isVideoMode);
     const setVideoMode = usePlayerStore(state => state.setVideoMode);
 
@@ -157,6 +159,12 @@ export default function MiniPlayer({ onExpand, onQueue }) {
                             </div>
                         </Tooltip>
                     </div>
+
+                    <Tooltip content="Minimize to floating player">
+                        <button id="miniFloatButton" onClick={minimizeToFloating} aria-label="Minimize to floating player">
+                            <PictureInPicture2 size={18} />
+                        </button>
+                    </Tooltip>
 
                     <Tooltip content="Expand (Fullscreen)">
                         <button id="expandPlayer" onClick={onExpand} aria-label="Expand player">

@@ -7,6 +7,7 @@ import '../styles.css';
 import '../styles/brand-identity.css';
 import '../styles/noir-gold-theme.css';
 import '../styles/mini-player.css';
+import '../styles/floating-player.css';
 import '../styles/fullscreen-player.css';
 import '../styles/audio-visualizer.css';
 import '../styles/micro-delights.css';
