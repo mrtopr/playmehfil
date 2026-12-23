@@ -453,7 +453,7 @@ const syncNativeMedia = () => {
         if (!plugin?.sync) return;
         const s = usePlayerStore.getState();
         const clean = (v) => (v || '').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#039;/g, "'");
-        plugin.sync({
+        const r = plugin.sync({
             hasSong: !!s.currentSong,
             title: clean(s.currentSong?.title),
             artist: clean(s.currentSong?.primaryArtists || s.currentSong?.subtitle),
@@ -461,7 +461,8 @@ const syncNativeMedia = () => {
             durationMs: Math.round((s.duration || 0) * 1000),
             positionMs: Math.round((s.currentTime || 0) * 1000),
             isPlaying: !!s.isPlaying,
-        }).catch(() => { });
+        });
+        if (r && typeof r.catch === 'function') r.catch(() => { });
     } catch { }
 };
 

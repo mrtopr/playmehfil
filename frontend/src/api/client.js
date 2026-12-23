@@ -25,7 +25,15 @@ export const API_BASE_URL = (() => {
 
     // 3. Auto-detection fallback
     if (!baseUrl) {
-        if (window.location.protocol === 'file:') baseUrl = 'http://localhost:3001';
+        // Native shells (Capacitor https://localhost, Electron mehfil://app)
+        // must talk to the production API — localhost detection below would
+        // otherwise point them at a dev backend that doesn't exist on device.
+        const cap = window.Capacitor;
+        const isNativeShell = window.location.protocol === 'mehfil:'
+            || (cap && (typeof cap.isNativePlatform === 'function' ? cap.isNativePlatform() : !!cap.Plugins?.CapacitorHttp));
+        if (isNativeShell) {
+            baseUrl = 'https://mehfil-music.vercel.app';
+        } else if (window.location.protocol === 'file:') baseUrl = 'http://localhost:3001';
         else {
             const host = window.location.hostname;
             const isLocalHost = host === 'localhost' || host === '127.0.0.1' || host === '::1';
