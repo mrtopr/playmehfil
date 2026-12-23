@@ -10,10 +10,9 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useUniverseStore } from '../store/useUniverseStore';
 import { getRecentlyPlayed } from '../utils/history.js';
 import { getUserProfile, savePreferredGenres } from '../utils/history.js';
-import { getRecommendations, getPersonalizedSections, getDiscoverSongs } from '../utils/recommendations.js';
+import { getRecommendations } from '../utils/recommendations.js';
 import { GENRE_PROFILES, ALL_GENRES } from '../utils/genreProfiles.js';
 import AddToPlaylist from '../components/common/AddToPlaylist';
-import BackgroundAnimation from '../components/common/BackgroundAnimation';
 import Card3D from '../components/common/Card3D';
 import { decodeEntities, cleanTrackTitle } from '../utils/helpers.js';
 
@@ -30,12 +29,12 @@ function getCleanGreeting() {
     return 'Good night';
 }
 
-function SongCard3D({ song, onPlay, isCurrentSong, isPlaying }) {
+function SongCard3D({ song, onPlay, isCurrentSong, isPlaying, eager = false, priority = false }) {
     const active = isCurrentSong ? 'playing' : '';
     return (
         <Card3D className={`cover-card song-card ${active}`} onClick={() => onPlay(song)} elevation={2}>
             <div className="cover-art">
-                <img src={getImageUrl(song.image) || '/mehfil-logo.png'} alt={song.title || song.name} loading="lazy" />
+                <img src={getImageUrl(song.image, '150x150') || '/mehfil-logo.png'} alt={song.title || song.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'} decoding="async" width="150" height="150" />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.4) 100%)', borderRadius: 'inherit' }} />
                 {isCurrentSong && isPlaying && (
                     <div style={{ position: 'absolute', bottom: '10px', left: '10px', display: 'flex', alignItems: 'flex-end', gap: '2px', height: '16px', zIndex: 3 }}>
@@ -65,11 +64,11 @@ function SongCard3D({ song, onPlay, isCurrentSong, isPlaying }) {
     );
 }
 
-function AlbumCard3D({ album, onOpen }) {
+function AlbumCard3D({ album, onOpen, eager = false }) {
     return (
         <Card3D className="cover-card album-card" onClick={() => onOpen(album)} elevation={2}>
             <div className="cover-art">
-                <img src={getImageUrl(album.image) || '/mehfil-logo.png'} alt={album.name || album.title} loading="lazy" />
+                <img src={getImageUrl(album.image, '150x150') || '/mehfil-logo.png'} alt={album.name || album.title} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" width="150" height="150" />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 100%)', borderRadius: 'inherit' }} />
             </div>
             <h3 className="cover-title">
@@ -82,11 +81,11 @@ function AlbumCard3D({ album, onOpen }) {
     );
 }
 
-function PlaylistCard3D({ playlist, onOpen }) {
+function PlaylistCard3D({ playlist, onOpen, eager = false }) {
     return (
         <Card3D className="cover-card playlist-card" onClick={() => onOpen(playlist)} elevation={2}>
             <div className="cover-art">
-                <img src={getImageUrl(playlist.image) || '/mehfil-logo.png'} alt={playlist.name || playlist.title} loading="lazy" />
+                <img src={getImageUrl(playlist.image, '150x150') || '/mehfil-logo.png'} alt={playlist.name || playlist.title} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" width="150" height="150" />
                 <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.35) 100%)', borderRadius: 'inherit' }} />
             </div>
             <h3 className="cover-title">
@@ -131,7 +130,7 @@ function SectionHeader3D({ title, onShowMore }) {
     );
 }
 
-function HorizontalScroll3D({ songs, onPlay, currentId, isPlaying, sectionClass, renderItem }) {
+function HorizontalScroll3D({ songs, onPlay, currentId, isPlaying, sectionClass, renderItem, eagerCount = 0 }) {
     const scrollRef = React.useRef(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(true);
@@ -175,10 +174,10 @@ function HorizontalScroll3D({ songs, onPlay, currentId, isPlaying, sectionClass,
                 onScroll={handleScroll}
                 className="cover-row"
             >
-                {songs.map(song => (
+                {songs.map((song, idx) => (
                     renderItem
-                        ? renderItem(song)
-                        : <SongCard3D key={song.id || song.title} song={song} onPlay={onPlay} isCurrentSong={currentId === song.id} isPlaying={isPlaying} />
+                        ? renderItem(song, idx)
+                        : <SongCard3D key={song.id || song.title} song={song} onPlay={onPlay} isCurrentSong={currentId === song.id} isPlaying={isPlaying} eager={idx < eagerCount} priority={idx < 2 && eagerCount > 0} />
                 ))}
             </div>
             <div style={{
@@ -203,11 +202,11 @@ function HorizontalScroll3D({ songs, onPlay, currentId, isPlaying, sectionClass,
     );
 }
 
-function ArtistCard3D({ artist, onPlay }) {
+function ArtistCard3D({ artist, onPlay, eager = false }) {
     return (
         <Card3D className="cover-card artist-card" onClick={() => onPlay(artist)} elevation={2} style={{ textAlign: 'center' }}>
             <div className="cover-art" style={{ borderRadius: '50%', margin: '0 auto 10px auto', maxWidth: '160px' }}>
-                <img src={getImageUrl(artist.image) || '/mehfil-logo.png'} alt={artist.title || artist.name} loading="lazy" style={{ borderRadius: '50%' }} />
+                <img src={getImageUrl(artist.image, '150x150') || '/mehfil-logo.png'} alt={artist.title || artist.name} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" width="150" height="150" style={{ borderRadius: '50%' }} />
                 <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.15), transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
             </div>
             <h3 className="cover-title" style={{ textAlign: 'center' }}>
@@ -336,8 +335,13 @@ function HeroBackdrop({ recentTracks }) {
                 {finalAlbums.map((track, i) => (
                     <img
                         key={`${track.id}-${i}`}
-                        src={getImageUrl(track.image) || '/mehfil-logo.png'}
+                        src={getImageUrl(track.image, '150x150') || '/mehfil-logo.png'}
                         alt=""
+                        loading="eager"
+                        decoding="async"
+                        fetchPriority={i === 0 ? 'high' : 'low'}
+                        width="150"
+                        height="150"
                         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
                     />
                 ))}
@@ -354,6 +358,30 @@ function HeroBackdrop({ recentTracks }) {
     );
 }
 
+function DeferredMount({ children, rootMargin = '400px 0px', minHeight = '280px' }) {
+    const ref = React.useRef(null);
+    const [show, setShow] = useState(false);
+
+    useEffect(() => {
+        if (show) return;
+        const el = ref.current;
+        if (!el || typeof IntersectionObserver === 'undefined') {
+            setShow(true);
+            return;
+        }
+        const io = new IntersectionObserver((entries) => {
+            if (entries.some(entry => entry.isIntersecting)) {
+                setShow(true);
+                io.disconnect();
+            }
+        }, { rootMargin });
+        io.observe(el);
+        return () => io.disconnect();
+    }, [show, rootMargin]);
+
+    return <div ref={ref} style={show ? undefined : { minHeight }}>{show ? children : null}</div>;
+}
+
 export default function Home() {
     const user = useAuthStore(s => s.user);
     const userName = user?.name || '';
@@ -367,8 +395,6 @@ export default function Home() {
     const [artists, setArtists] = useState([]);
     const [recentlyPlayed, setRecentlyPlayed] = useState([]);
     const [recommendations, setRecommendations] = useState([]);
-    const [personalizedSections, setPersonalizedSections] = useState([]);
-    const [discoverSongs, setDiscoverSongs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [activeCategory, setActiveCategory] = useState(0);
     const [categoryLoading, setCategoryLoading] = useState(false);
@@ -395,8 +421,10 @@ export default function Home() {
     useEffect(() => {
         const profile = getUserProfile();
         setUserProfile(profile);
+        let onboardingTimer;
         if (profile.isNewUser) {
-            setShowOnboarding(true);
+            // Defer first-run modal so initial home layout/paint is stable.
+            onboardingTimer = setTimeout(() => setShowOnboarding(true), 1800);
         }
 
         const checkInstallState = () => {
@@ -438,6 +466,7 @@ export default function Home() {
         window.addEventListener('pwa-can-install', handler);
 
         return () => {
+            clearTimeout(onboardingTimer);
             window.removeEventListener('resize', handleResize);
             window.removeEventListener('pwa-can-install', handler);
         };
@@ -517,38 +546,64 @@ export default function Home() {
             });
         }
 
-        Promise.all(
-            activeUniverse.artists.map(name => apiFetch('/api/search/artists', { query: name, limit: 1 }))
-        )
-            .then(artistResps => {
-                if (cancelled) return;
-                const popularArtists = dedupeById(artistResps.map(r => r.results?.[0]).filter(Boolean));
-                setArtists(popularArtists);
-            })
-            .catch(err => console.error('Failed to load artists', err));
+        // Defer non-critical/below-the-fold work so first paint + primary content load faster on mobile.
+        const scheduleIdle = (fn, timeout = 1500) => {
+            if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+                const id = window.requestIdleCallback(() => { if (!cancelled) fn(); }, { timeout });
+                return () => window.cancelIdleCallback && window.cancelIdleCallback(id);
+            }
+            const id = setTimeout(() => { if (!cancelled) fn(); }, Math.min(timeout, 800));
+            return () => clearTimeout(id);
+        };
 
-        setRecentlyPlayed(getRecentlyPlayed(10));
-        getRecommendations(12).then(res => { if (!cancelled) setRecommendations(res); }).catch(() => {});
-        getPersonalizedSections().then(res => { if (!cancelled) setPersonalizedSections(res); }).catch(() => {});
-        getDiscoverSongs(10).then(res => { if (!cancelled) setDiscoverSongs(res); }).catch(() => {});
+        // Cheap local read can happen soon (used by desktop hero "Jump back in").
+        const cancelRecent = scheduleIdle(() => {
+            setRecentlyPlayed(getRecentlyPlayed(10));
+        }, 1200);
+
+        // Network-heavy below-fold personalization is deferred until after load/interaction
+        // to reduce TBT during initial render.
+        let started = false;
+        const startSecondary = () => {
+            if (cancelled || started) return;
+            started = true;
+            window.removeEventListener('pointerdown', startSecondary);
+            window.removeEventListener('keydown', startSecondary);
+            window.removeEventListener('scroll', startSecondary);
+
+            Promise.all(
+                activeUniverse.artists.map(name => apiFetch('/api/search/artists', { query: name, limit: 1 }))
+            )
+                .then(artistResps => {
+                    if (cancelled) return;
+                    const popularArtists = dedupeById(artistResps.map(r => r.results?.[0]).filter(Boolean));
+                    setArtists(popularArtists);
+                })
+                .catch(err => console.error('Failed to load artists', err));
+
+            // Only fetch recommendations (used by "Start Listening" fallback).
+            // Personalized/discover sections are currently not rendered on Home.
+            getRecommendations(12).then(res => { if (!cancelled) setRecommendations(res); }).catch(() => {});
+        };
+
+        const cancelSecondaryIdle = scheduleIdle(startSecondary, 4500);
+        window.addEventListener('pointerdown', startSecondary, { passive: true, once: true });
+        window.addEventListener('keydown', startSecondary, { once: true });
+        window.addEventListener('scroll', startSecondary, { passive: true, once: true });
 
         return () => {
             cancelled = true;
+            cancelRecent();
+            cancelSecondaryIdle();
+            window.removeEventListener('pointerdown', startSecondary);
+            window.removeEventListener('keydown', startSecondary);
+            window.removeEventListener('scroll', startSecondary);
         };
     }, [activeUniverseId, activeUniverse]);
 
     const handleOnboardingComplete = async (genres = selectedGenres) => {
         savePreferredGenres(genres || []);
         setShowOnboarding(false);
-        setLoading(true);
-        try {
-            const [sections] = await Promise.all([getPersonalizedSections()]);
-            setPersonalizedSections(sections);
-        } catch (e) {
-            console.error('Personalized section refresh failed:', e);
-        } finally {
-            setLoading(false);
-        }
     };
 
     const handleDismissBanner = () => {
@@ -605,11 +660,9 @@ export default function Home() {
 
     return (
         <div style={{ display: 'block', paddingBottom: '100px', position: 'relative', zIndex: 1, minHeight: '100vh' }}>
-            <BackgroundAnimation />
-
             {showOnboarding && (
-                <div style={{ position: 'fixed', inset: 0, zIndex: 6000, background: 'rgba(5,5,10,0.92)', backdropFilter: 'blur(20px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
-                    <div style={{ position: 'relative', background: 'rgba(20, 20, 30, 0.95)', border: '1px solid var(--border-accent, rgba(255,255,255,0.12))', borderRadius: '24px', padding: '2.5rem', maxWidth: '560px', width: '100%', boxShadow: '0 40px 80px rgba(0,0,0,0.85)', backdropFilter: 'blur(30px)' }}>
+                <div style={{ position: 'fixed', inset: 0, zIndex: 6000, background: 'rgba(5,5,10,0.92)', backdropFilter: 'blur(20px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem', contain: 'layout paint', willChange: 'opacity' }}>
+                    <div style={{ position: 'relative', background: 'rgba(20, 20, 30, 0.95)', border: '1px solid var(--border-accent, rgba(255,255,255,0.12))', borderRadius: '24px', padding: '2.5rem', maxWidth: '560px', width: '100%', boxShadow: '0 40px 80px rgba(0,0,0,0.85)', backdropFilter: 'blur(30px)', minHeight: '420px' }}>
                         <button
                             onClick={() => handleOnboardingComplete([])}
                             style={{ position: 'absolute', top: '16px', right: '16px', background: 'rgba(255,255,255,0.06)', border: 'none', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
@@ -981,7 +1034,7 @@ export default function Home() {
                                     onMouseEnter={e => { e.currentTarget.style.background = 'rgba(40, 40, 45, 0.9)'; e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.4)'; e.currentTarget.style.borderColor = 'var(--border-accent, rgba(255,255,255,0.15))'; }}
                                     onMouseLeave={e => { e.currentTarget.style.background = 'rgba(25, 25, 30, 0.65)'; e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 15px rgba(0,0,0,0.2)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'; }}
                                     >
-                                        <img src={getImageUrl(track.image) || '/music.png'} style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.3)' }} />
+                                        <img src={getImageUrl(track.image, '50x50') || '/music.png'} alt="" loading="lazy" decoding="async" width="48" height="48" style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 2px 8px rgba(0,0,0,0.3)' }} />
                                         <div style={{ overflow: 'hidden', minWidth: 0, flex: 1 }}>
                                             <div style={{ fontSize: '0.95rem', color: '#fff', fontWeight: 600, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden', marginBottom: '2px' }} title={cleanTitle}>{cleanTitle}</div>
                                             <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }} title={cleanArtist}>{cleanArtist}</div>
@@ -1058,8 +1111,8 @@ export default function Home() {
                     {activeCategory === 0 ? (
                         trending.length > 0 ? (
                             <div className="cover-grid">
-                                {trending.slice(0, 12).map(song => (
-                                    <SongCard3D key={song.id} song={song} onPlay={playSong} isCurrentSong={currentId === song.id} isPlaying={isPlaying} />
+                                {trending.slice(0, isMobile ? 8 : 12).map((song, idx) => (
+                                    <SongCard3D key={song.id} song={song} onPlay={playSong} isCurrentSong={currentId === song.id} isPlaying={isPlaying} eager={idx < 4} priority={idx < 2} />
                                 ))}
                             </div>
                         ) : (
@@ -1080,41 +1133,49 @@ export default function Home() {
             )}
 
             {trending.length > 0 && (
-                <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
-                    <SectionHeader3D title="Hot Right Now" onShowMore={() => navigate('/section/trending')} />
-                    <HorizontalScroll3D songs={trending} onPlay={playSong} currentId={currentId} isPlaying={isPlaying} />
-                </div>
+                <DeferredMount minHeight="340px">
+                    <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
+                        <SectionHeader3D title="Hot Right Now" onShowMore={() => navigate('/section/trending')} />
+                        <HorizontalScroll3D songs={trending.slice(0, 12)} onPlay={playSong} currentId={currentId} isPlaying={isPlaying} eagerCount={4} />
+                    </div>
+                </DeferredMount>
             )}
 
             {newReleases.length > 0 && (
-                <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
-                    <SectionHeader3D title="New Albums" onShowMore={() => navigate('/section/newReleases')} />
-                    <HorizontalScroll3D
-                        songs={newReleases}
-                        renderItem={album => (
-                            <AlbumCard3D key={album.id} album={album} onOpen={item => navigate(`/album/${item.id}`)} />
-                        )}
-                    />
-                </div>
+                <DeferredMount minHeight="320px">
+                    <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem', contentVisibility: 'auto', containIntrinsicSize: '1px 320px' }}>
+                        <SectionHeader3D title="New Albums" onShowMore={() => navigate('/section/newReleases')} />
+                        <HorizontalScroll3D
+                            songs={newReleases.slice(0, 12)}
+                            renderItem={album => (
+                                <AlbumCard3D key={album.id} album={album} onOpen={item => navigate(`/album/${item.id}`)} />
+                            )}
+                        />
+                    </div>
+                </DeferredMount>
             )}
 
             {playlists.length > 0 && (
-                <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
-                    <SectionHeader3D title="Featured Playlists" onShowMore={() => navigate('/section/playlists')} />
-                    <HorizontalScroll3D
-                        songs={playlists}
-                        renderItem={playlist => (
-                            <PlaylistCard3D key={playlist.id} playlist={playlist} onOpen={item => navigate(`/playlist/${item.id}`)} />
-                        )}
-                    />
-                </div>
+                <DeferredMount minHeight="320px">
+                    <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem', contentVisibility: 'auto', containIntrinsicSize: '1px 320px' }}>
+                        <SectionHeader3D title="Featured Playlists" onShowMore={() => navigate('/section/playlists')} />
+                        <HorizontalScroll3D
+                            songs={playlists.slice(0, 12)}
+                            renderItem={playlist => (
+                                <PlaylistCard3D key={playlist.id} playlist={playlist} onOpen={item => navigate(`/playlist/${item.id}`)} />
+                            )}
+                        />
+                    </div>
+                </DeferredMount>
             )}
 
             {artists.length > 0 && (
-                <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem' }}>
-                    <SectionHeader3D title="Popular Artists" onShowMore={() => navigate('/artists')} />
-                    <ArtistHorizontalScroll3D artists={artists} onPlay={handlePlayMedia} />
-                </div>
+                <DeferredMount minHeight="320px">
+                    <div style={{ marginBottom: '1.5rem', paddingLeft: '0.5rem', contentVisibility: 'auto', containIntrinsicSize: '1px 320px' }}>
+                        <SectionHeader3D title="Popular Artists" onShowMore={() => navigate('/artists')} />
+                        <ArtistHorizontalScroll3D artists={artists} onPlay={handlePlayMedia} />
+                    </div>
+                </DeferredMount>
             )}
         </div>
     );

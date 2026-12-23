@@ -1,4 +1,5 @@
 import React from 'react';
+import '../../../styles/floating-player.css';
 import { SkipBack, SkipForward, Play, Pause, Maximize2, PanelBottomClose, Volume2, VolumeX, ListMusic } from 'lucide-react';
 import { usePlayerStore } from '../../store/usePlayerStore';
 import { getImageUrl } from '../../api/client.js';

@@ -52,7 +52,7 @@ export default function LoginModal() {
             <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ background: 'linear-gradient(145deg, #1a1a1a, #111)', padding: '2.5rem', borderRadius: '20px', width: '400px', maxWidth: '90vw', border: '1px solid rgba(255,255,255,0.08)', textAlign: 'center' }}>
                 {/* Logo */}
                 <div style={{ marginBottom: '1.5rem' }}>
-                    <img src="/mehfil-logo.png" alt="Mehfil" style={{ width: '60px', height: '60px', marginBottom: '0.5rem', objectFit: 'contain' }} />
+                    <img src="/mehfil-logo-96.png" alt="Mehfil" width="60" height="60" decoding="async" style={{ width: '60px', height: '60px', marginBottom: '0.5rem', objectFit: 'contain' }} />
                     <h2 style={{ fontFamily: "'Merienda', cursive", color: 'var(--accent-primary)', margin: 0 }}>Mehfil</h2>
                     <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Suno Dil se — Welcome!</p>
                 </div>

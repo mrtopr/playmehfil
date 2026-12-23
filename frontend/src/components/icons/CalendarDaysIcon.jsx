@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useAnimation } from "motion/react";
+﻿import { AnimatePresence, motion, useAnimation } from "./motion-shim";
 import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 
 const cn = (...classes) => classes.filter(Boolean).join(" ");

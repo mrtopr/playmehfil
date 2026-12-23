@@ -61,22 +61,22 @@ export const createModulesPayload = (data: any) => {
 
   return {
     trending: {
-      songs: uniqueById(byType(trendingShelf, 'song').map((item) => createSongPayload(item as any))),
-      albums: uniqueById(byType(trendingShelf, 'album').map((item) => createAlbumPayload(item as any))),
-      playlists: uniqueById(byType(trendingShelf, 'playlist').map(createPlaylistRef)),
+      songs: uniqueById(byType(trendingShelf, 'song').map((item) => createSongPayload(item as any))).slice(0, 16),
+      albums: uniqueById(byType(trendingShelf, 'album').map((item) => createAlbumPayload(item as any))).slice(0, 12),
+      playlists: uniqueById(byType(trendingShelf, 'playlist').map(createPlaylistRef)).slice(0, 12),
     },
     newReleases: {
-      albums: uniqueById(byType(newAlbumsShelf, 'album').map((item) => createAlbumPayload(item as any))),
-      songs: uniqueById(byType(newAlbumsShelf, 'song').map((item) => createSongPayload(item as any))),
+      albums: uniqueById(byType(newAlbumsShelf, 'album').map((item) => createAlbumPayload(item as any))).slice(0, 12),
+      songs: uniqueById(byType(newAlbumsShelf, 'song').map((item) => createSongPayload(item as any))).slice(0, 12),
     },
     charts: {
-      playlists: uniqueById(byType(chartsShelf, 'playlist').map(createPlaylistRef)),
-      songs: uniqueById(byType(chartsShelf, 'song').map((item) => createSongPayload(item as any))),
+      playlists: uniqueById(byType(chartsShelf, 'playlist').map(createPlaylistRef)).slice(0, 12),
+      songs: uniqueById(byType(chartsShelf, 'song').map((item) => createSongPayload(item as any))).slice(0, 12),
     },
     discover: uniqueById(discoverShelf.map((item) =>
       item?.type === 'song' ? createSongPayload(item as any) : createPlaylistRef(item),
-    )),
-    playlists: uniqueById(playlistsShelf.map(createPlaylistRef)),
+    )).slice(0, 12),
+    playlists: uniqueById(playlistsShelf.map(createPlaylistRef)).slice(0, 12),
     radio: data?.radio ?? null,
     topShows: data?.top_shows ?? null,
   }

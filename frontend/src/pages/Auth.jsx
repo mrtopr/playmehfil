@@ -249,7 +249,6 @@ export default function Auth() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merienda:wght@700&display=swap');
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         @keyframes a-bg   { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
         @keyframes a-vinyl { to { transform: rotate(360deg); } }
@@ -695,7 +694,7 @@ export default function Auth() {
             {/* LEFT — brand */}
             <div className="a-left" style={{ flex: '0 0 46%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '3rem 3.5rem', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '3rem' }}>
-                <img src="/mehfil-logo.png" alt="Mehfil" style={{ width: 40, height: 40, filter: 'drop-shadow(0 0 10px rgba(var(--accent-secondary-rgb),0.7))' }} />
+                <img src="/mehfil-logo-96.png" alt="Mehfil" width="40" height="40" decoding="async" style={{ width: 40, height: 40, filter: 'drop-shadow(0 0 10px rgba(var(--accent-secondary-rgb),0.7))' }} />
                 <span style={{ fontFamily: "'Merienda',cursive", fontSize: '1.65rem', color: '#fff', letterSpacing: '-0.2px' }}>Mehfil</span>
               </div>
 

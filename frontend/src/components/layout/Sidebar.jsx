@@ -94,7 +94,7 @@ export default function Sidebar() {
         <div className="sidebar" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             {/* Logo */}
             <div className="mlogo">
-                <img src="/mehfil-logo.png" alt="Mehfil Logo" />
+                <img src="/mehfil-logo-96.png" alt="Mehfil Logo" width="96" height="96" decoding="async" />
                 <span style={{ fontFamily: "'Merienda', cursive" }}>Mehfil</span>
             </div>
 

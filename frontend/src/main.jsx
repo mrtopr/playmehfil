@@ -8,13 +8,16 @@ import '../styles.css';
 import '../styles/brand-identity.css';
 import '../styles/noir-gold-theme.css';
 import '../styles/mini-player.css';
-import '../styles/floating-player.css';
 import '../styles/fullscreen-player.css';
 import '../styles/audio-visualizer.css';
 import '../styles/micro-delights.css';
-import '../styles/mobile-redesign.css';
 import '../styles/settings.css';
 import '../styles/universes.css';
+
+// Load mobile-only overrides without blocking initial render.
+if (typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches) {
+    import('../styles/mobile-redesign.css');
+}
 
 
 

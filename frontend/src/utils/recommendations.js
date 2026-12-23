@@ -4,8 +4,26 @@
  */
 
 import { getHistory, getTopArtists, getTopGenres, getPreferredGenres, extractArtistString } from './history.js';
-import { apiFetch, ENDPOINTS } from '../api/client.js';
+import { apiFetch } from '../api/client.js';
 import { getGenreProfile } from './genreProfiles.js';
+import { useUniverseStore } from '../store/useUniverseStore.js';
+
+function getActiveLanguage() {
+    try {
+        return useUniverseStore.getState().activeUniverse?.language || 'hindi,english';
+    } catch {
+        return 'hindi,english';
+    }
+}
+
+function getActiveTrendingQuery() {
+    try {
+        const u = useUniverseStore.getState().activeUniverse;
+        return u?.trendingQuery || `${u?.shortLabel || 'Indian'} trending songs`;
+    } catch {
+        return 'trending hindi songs';
+    }
+}
 
 /**
  * Deduplicates songs across results, filtering already-heard IDs.
@@ -50,10 +68,11 @@ function dedupeAndFilter(candidates, exclude = new Set(), limit = 12) {
 /**
  * Fetch songs for a given search query with error handling.
  */
-async function fetchSongs(query, limit = 10) {
+async function fetchSongs(query, limit = 10, language) {
     if (!query || typeof query !== 'string') return [];
+    const lang = language || getActiveLanguage();
     try {
-        const res = await apiFetch('/api/search/songs', { query, language: 'hindi,english', limit });
+        const res = await apiFetch('/api/search/songs', { query, language: lang, limit });
         return res?.results || (Array.isArray(res) ? res : []);
     } catch {
         return [];
@@ -92,10 +111,10 @@ export async function getRecommendations(limit = 12, currentSong = null) {
             topArtists.forEach(a => fetches.push(fetchSongs(a, 10)));
         }
 
-        // 3. Always fetch trending fallback
-        fetches.push(apiFetch(ENDPOINTS.trendingSongs, { language: 'hindi,english' }).then(res => {
-            return res?.trending?.songs || res?.songs || res?.results || [];
-        }).catch(() => []));
+        // 3. Lightweight trending fallback (avoid /api/modules bundle; Home already loads it)
+        if (fetches.length === 0) {
+            fetches.push(fetchSongs(getActiveTrendingQuery(), 12));
+        }
 
         const results = await Promise.all(fetches);
         const candidates = results.flat().filter(Boolean);

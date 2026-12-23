@@ -389,7 +389,7 @@ export default function Genres() {
             {/* Mobile Header */}
             <div className="genres-mobile-header">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => navigate('/')}>
-                    <img src="/mehfil-logo.png" alt="Mehfil" style={{ width: '30px', height: '30px', borderRadius: '50%', border: '1.5px solid rgba(var(--accent-primary-rgb), 0.5)', boxShadow: '0 0 12px rgba(var(--accent-primary-rgb), 0.4)' }} />
+                    <img src="/mehfil-logo-96.png" alt="Mehfil" width="30" height="30" decoding="async" style={{ width: '30px', height: '30px', borderRadius: '50%', border: '1.5px solid rgba(var(--accent-primary-rgb), 0.5)', boxShadow: '0 0 12px rgba(var(--accent-primary-rgb), 0.4)' }} />
                     <span style={{ fontFamily: "'Merienda', cursive", fontSize: '1.35rem', fontWeight: 700, background: 'linear-gradient(135deg, #c084fc 0%, #8b5cf6 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Mehfil</span>
                 </div>
 

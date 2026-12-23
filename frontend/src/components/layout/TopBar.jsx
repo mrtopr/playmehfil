@@ -413,7 +413,7 @@ export default function TopBar({ user, onOpenEq, onOpenSleep }) {
 
             {/* Mobile Brand Logo */}
             <div className="mobile-brand" onClick={() => navigate('/')} style={{ display: 'none', alignItems: 'center', gap: '8px', cursor: 'pointer', flexShrink: 0 }}>
-                <img src="/mehfil-logo.png" alt="Mehfil" style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover', filter: 'var(--logo-filter, none)' }} />
+                <img src="/mehfil-logo-96.png" alt="Mehfil" width="26" height="26" loading="eager" fetchPriority="high" decoding="async" style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover', filter: 'var(--logo-filter, none)' }} />
                 <span style={{ fontWeight: 800, fontSize: '1.1rem', background: 'var(--gradient-text)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Mehfil</span>
             </div>
 

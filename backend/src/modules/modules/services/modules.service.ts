@@ -23,7 +23,7 @@ export class ModulesService {
         try {
           const { data: playlistData } = await useFetch<any>({
             endpoint: Endpoints.playlists.id,
-            params: { listid: trendingPlaylist.id, n: 30, p: 0 },
+            params: { listid: trendingPlaylist.id, n: 16, p: 0 },
           })
 
           const playlistSongs = Array.isArray(playlistData?.list)
@@ -38,7 +38,7 @@ export class ModulesService {
               ...playlistSongs,
               ...payload.trending.songs.filter((song: AnyRecord) => !seen.has(song.id)),
             ]
-            payload.trending.songs = merged
+            payload.trending.songs = merged.slice(0, 16)
           }
         } catch {
           // A missing trending playlist must never break the home page.
