@@ -3,6 +3,6 @@
   "appName": "Mehfil",
   "webDir": "dist",
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   }
 }
