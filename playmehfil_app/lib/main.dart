@@ -15,12 +15,17 @@ import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await JustAudioBackground.init(
-    androidNotificationChannelId: 'com.mehfil.player.audio',
-    androidNotificationChannelName: 'Mehfil Playback',
-    androidNotificationOngoing: true,
-    androidShowNotificationBadge: true,
-  );
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.mehfil.player.audio',
+      androidNotificationChannelName: 'Mehfil Playback',
+      androidNotificationOngoing: true,
+      androidShowNotificationBadge: true,
+    );
+  } catch (e) {
+    // Never block first frame on background-audio setup failures.
+    debugPrint('JustAudioBackground init failed: $e');
+  }
   final api = ApiClient();
   final player = PlayerProvider(api);
   final auth = AuthProvider(api);
