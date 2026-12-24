@@ -16,18 +16,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@hono/node-server": "^1.14.0",
-    "@hono/zod-openapi": "^0.19.2",
+    "@hono/node-server": "^2.1.6",
+    "@hono/zod-openapi": "^1.7.0",
     "@neondatabase/serverless": "^1.2.1",
     "@prisma/adapter-neon": "^6.19.3",
     "@prisma/client": "^6.0.0",
-    "@scalar/hono-api-reference": "^0.7.4",
+    "@scalar/hono-api-reference": "^0.12.34",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.8",
-    "hono": "^4.7.5",
+    "hono": "^4.13.28",
     "jsonwebtoken": "^9.0.3",
-    "node-forge": "^1.3.1",
-    "zod": "^3.24.2"
+    "node-forge": "^1.4.4",
+    "zod": "^4.6.7"
   },
   "imports": {
     "#modules/*": "./src/modules/*",
@@ -46,7 +46,7 @@
     "tsc-alias": "^1.8.13",
     "tsx": "^4.23.0",
     "typescript": "^5.8.2",
-    "vitest": "^3.0.9",
+    "vitest": "^4.1.11",
     "wrangler": "^4.6.0"
   }
 }
