@@ -50,54 +50,85 @@ class SongCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>();
     final isCurrent = player.currentSong?.id == song.id;
+    final isPlaying = isCurrent && player.isPlaying;
     return LayoutBuilder(
       builder: (context, c) {
         final artSize = (c.maxWidth.isFinite && c.maxWidth < 150) ? c.maxWidth : 150.0;
-        return SizedBox(
+        return Container(
           width: artSize,
-          child: InkWell(
-            onTap: onTap,
+          height: artSize + 40, // extra space for title/artist + EQ bar
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E1E2E),
             borderRadius: BorderRadius.circular(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
-                  children: [
-                    Artwork(url: song.image, size: artSize),
-                if (isCurrent)
-                  Positioned(
-                    left: 8,
-                    bottom: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _eqBar(0.5),
-                          _eqBar(0.9),
-                          _eqBar(0.7),
-                        ],
-                      ),
+            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8)],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Artwork
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: artSize,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Artwork(url: song.image, size: artSize),
+                ),
+              ),
+              // EQ bar when current song (bottom-left)
+              if (isCurrent)
+                Positioned(
+                  left: 8,
+                  bottom: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _eqBar(0.5),
+                        _eqBar(0.9),
+                        _eqBar(0.7),
+                      ],
                     ),
                   ),
-                Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    child: Icon(isCurrent && player.isPlaying ? Icons.pause : Icons.play_arrow, size: 18, color: Colors.black),
-                  ),
                 ),
-              ],
-            ),
-                const SizedBox(height: 8),
-                Text(song.cleanTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                Text(song.displayArtist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55))),
-              ],
-            ),
+              // Play/pause button at bottom-right
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  child: Icon(isPlaying ? Icons.pause : Icons.play_arrow, size: 18, color: Colors.black),
+                ),
+              ),
+              // Title and artist
+              Positioned(
+                left: 8,
+                bottom: 8,
+                right: 8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      song.cleanTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    Text(
+                      song.displayArtist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       },

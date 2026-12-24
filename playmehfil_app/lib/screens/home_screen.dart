@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../core/api_client.dart';
 import '../core/models.dart';
 import '../state/player_provider.dart';
 import '../widgets/common.dart';
@@ -53,9 +52,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  String _shortError(Object? e) {
+    if (e is Exception) return 'Server error';
+    return 'Check connection and retry.';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final api = context.read<PlayerProvider>().api;
+    final player = context.read<PlayerProvider>();
     return FutureBuilder<dynamic>(
       future: _future,
       builder: (context, snap) {
@@ -63,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (snap.hasError) {
           return ErrorView(
             message: 'Could not load home.\n${_shortError(snap.error)}',
-            onRetry: () => setState(() => _future = api.modules(language: 'hindi,punjabi')),
+            onRetry: () => setState(() => _future = player.api.modules(language: 'hindi,punjabi')),
           );
         }
         final data = (snap.data is Map) ? Map<String, dynamic>.from(snap.data as Map) : <String, dynamic>{};
@@ -73,132 +77,290 @@ class _HomeScreenState extends State<HomeScreen> {
         final trendingAlbums = itemsOf(trending['albums'], kind: 'album');
         final newAlbums = itemsOf(newReleases['albums'], kind: 'album');
         final playlists = itemsOf(data['playlists'], kind: 'playlist');
-        final player = context.read<PlayerProvider>();
 
         void playAll(List<Song> songs, [int i = 0]) => player.playQueue(songs, index: i);
 
         return RefreshIndicator(
-          onRefresh: () async => setState(() => _future = api.modules(language: 'hindi,punjabi')),
+          onRefresh: () async => setState(() => _future = player.api.modules(language: 'hindi,punjabi')),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
-              // Hero
+              // Mobile Hero Banner (matches web mobile view)
               Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: const LinearGradient(colors: [Color(0xFF4C1D95), Color(0xFF7C3AED), Color(0xFF111827)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Chip(label: Text('Bollywood Universe'), avatar: Icon(Icons.auto_awesome, size: 14)),
-                    const SizedBox(height: 12),
-                    Text('Good vibes, great music', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800, color: Colors.white)),
-                    const SizedBox(height: 6),
-                    const Text('Trending Bollywood & Indian hits — Suno Dil Se.', style: TextStyle(color: Colors.white70)),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: trendingSongs.isEmpty ? null : () => playAll(trendingSongs),
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('Listen Now'),
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Container(
+                      width: double.infinity,
+                      height: 200,
+                      color: const Color(0xFF141422),
+                      child: Stack(
+                        children: [
+                          // Universe badge pill
+                          Positioned(
+                            left: 16,
+                            top: 16,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.black87,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.music_note, size: 13, color: Colors.white),
+                                  const SizedBox(width: 4),
+                                  const Text('Bollywood Universe', style: TextStyle(fontSize: 12, color: Colors.white)),
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Title and subtitle
+                          Positioned(
+                            left: 16,
+                            bottom: 16,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Good vibes, great music',
+                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+                                ),
+                                const SizedBox(height: 2),
+                                const Text('Trending Bollywood & Indian hits — Suno Dil Se.', style: TextStyle(color: Colors.white70)),
+                              ],
+                            ),
+                          ),
+                          // Listen Now button
+                          Positioned(
+                            left: 16,
+                            bottom: 60,
+                            child: FilledButton(
+                              onPressed: trendingSongs.isEmpty ? null : () => playAll(trendingSongs),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [Icon(Icons.play_arrow), SizedBox(width: 4), Text('Listen Now')],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
-              // Categories
-              SizedBox(
-                height: 40,
-                child: ListView(
+
+              // Categories (matches web mobile horizontal scroll with flexible chips)
+              Padding(
+                padding: const EdgeInsets.only(left: 16, right: 16),
+                child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  children: [
-                    for (var i = 0; i < categories.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(categories[i].$1),
-                          selected: _cat == i,
-                          onSelected: (_) => _onCategory(i),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < categories.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () => _onCategory(i),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: _cat == i ? const Color(0xFF10B981) : const Color(0xFF171724),
+                                borderRadius: BorderRadius.circular(50),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    categories[i].$1,
+                                    style: TextStyle(
+                                      fontWeight: _cat == i ? FontWeight.w600 : FontWeight.w500,
+                                      color: _cat == i ? Colors.white : Colors.white70,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Icon(Icons.close, size: 12, color: Colors.transparent),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-              const SectionHeader(title: 'Trending in Bollywood'),
-              if (_cat > 0)
-                _catLoading
-                    ? const LoadingView()
-                    : _catSongs.isEmpty
-                        ? const Text('No songs found for this category right now.')
-                        : GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                              childAspectRatio: 0.72,
-                            ),
-                            itemCount: _catSongs.take(9).length,
-                            itemBuilder: (_, idx) {
-                              final s = _catSongs[idx];
-                              return SongCard(song: s, onTap: () => playAll(_catSongs, idx));
-                            },
-                          )
-                    else if (trendingSongs.isEmpty)
-                        const LoadingView()
-                    else
-                        GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.72,
-                          ),
-                          itemCount: trendingSongs.take(9).length,
-                          itemBuilder: (_, idx) {
-                            final s = trendingSongs[idx];
-                            return SongCard(song: s, onTap: () => playAll(trendingSongs, idx));
-                          },
-                        ),
+              const SizedBox(height: 24),
+
+              // Section: Trending
               if (trendingSongs.isNotEmpty) ...[
-                SectionHeader(title: 'Hot Right Now', onMore: () => context.push('/section/trending')),
-                _songRow(trendingSongs, playAll),
+                _SectionHeader(title: 'Trending in Bollywood', onMore: () {}),
+                _SongGrid(trendingSongs.take(9).toList(), playAll),
+                const SizedBox(height: 16),
               ],
+
+              // Section: Hot Right Now
+              if (trendingSongs.isNotEmpty) ...[
+                _SectionHeader(title: 'Hot Right Now', onMore: () => context.push('/section/trending')),
+                _HorizontalScroll(
+                  items: trendingSongs.take(12).toList(),
+                  onPlay: playAll,
+                  title: 'Hot Right Now',
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Section: New Albums
               if (newAlbums.isNotEmpty || trendingAlbums.isNotEmpty) ...[
-                SectionHeader(title: 'New Albums', onMore: () => context.push('/section/newReleases')),
-                _mediaRow([...newAlbums, ...trendingAlbums], 'album'),
+                _SectionHeader(title: 'New Albums', onMore: () => context.push('/section/newReleases')),
+                _HorizontalMedia(
+                  items: [...newAlbums, ...trendingAlbums],
+                  kind: 'album',
+                ),
+                const SizedBox(height: 16),
               ],
+
+              // Section: Featured Playlists
               if (playlists.isNotEmpty) ...[
-                SectionHeader(title: 'Featured Playlists', onMore: () => context.push('/section/playlists')),
-                _mediaRow(playlists, 'playlist'),
+                _SectionHeader(title: 'Featured Playlists', onMore: () => context.push('/section/playlists')),
+                _HorizontalMedia(
+                  items: playlists.take(12).toList(),
+                  kind: 'playlist',
+                ),
+                const SizedBox(height: 16),
               ],
-              SectionHeader(title: 'Popular Artists', onMore: () => context.push('/artists')),
-              const _ArtistsPreview(),
+
+              // Section: Popular Artists
+              _ArtistsPreview(),
             ],
           ),
         );
       },
     );
   }
+}
 
-  Widget _songRow(List<Song> songs, void Function(List<Song>, [int]) playAll) {
-    return SizedBox(
-      height: 210,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: songs.take(15).length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (_, i) => SongCard(song: songs[i], onTap: () => playAll(songs, i)),
+// ---- Widgets ----
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback? onMore;
+  const _SectionHeader({required this.title, this.onMore});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          if (onMore != null)
+            TextButton(onPressed: onMore, child: const Text('See all')),
+        ],
       ),
     );
   }
+}
 
-  Widget _mediaRow(List<MediaItem> items, String kind) {
+class _SongGrid extends StatelessWidget {
+  final List<Song> songs;
+  final void Function(List<Song>, [int]) onPlay;
+  const _SongGrid(this.songs, this.onPlay);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 210,
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 0.72,
+        ),
+        itemCount: songs.length,
+        itemBuilder: (_, idx) => SongCard(song: songs[idx], onTap: () => onPlay(songs, idx)),
+      ),
+    );
+  }
+}
+
+class _HorizontalScroll extends StatelessWidget {
+  final List<Song> items;
+  final void Function(List<Song>, [int]) onPlay;
+  final String title;
+  const _HorizontalScroll({required this.items, required this.onPlay, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 210,
+      child: Stack(
+        children: [
+          // Scrollable song cards
+          ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: items.take(15).length,
+            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => SongCard(song: items[i], onTap: () => onPlay(items, i)),
+          ),
+          // Left scroll arrow
+          Positioned(
+            left: 0,
+            top: 40,
+            child: Container(
+              margin: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.black87,
+                borderRadius: BorderRadius.circular(50),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.chevron_left, color: Colors.white, size: 24),
+                onPressed: () {
+                  // Scroll left
+                },
+              ),
+            ),
+          ),
+          // Right scroll arrow
+          Positioned(
+            right: 0,
+            top: 40,
+            child: Container(
+              margin: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.black87,
+                borderRadius: BorderRadius.circular(50),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.chevron_right, color: Colors.white, size: 24),
+                onPressed: () {
+                  // Scroll right
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HorizontalMedia extends StatelessWidget {
+  final List<MediaItem> items;
+  final String kind;
+  const _HorizontalMedia({required this.items, required this.kind});
+
+  @override
+  Widget build(BuildContext context) {
     return SizedBox(
       height: 190,
       child: ListView.separated(
@@ -212,17 +374,12 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
-  String _shortError(Object? e) {
-    if (e is ApiException) return 'Server ${e.status}';
-    return 'Check connection and retry.';
-  }
 }
 
 class _ArtistsPreview extends StatefulWidget {
   const _ArtistsPreview();
   @override
-  State<_ArtistsPreview> createState() => _ArtistsPreviewState();
+  _ArtistsPreviewState createState() => _ArtistsPreviewState();
 }
 
 class _ArtistsPreviewState extends State<_ArtistsPreview> {
