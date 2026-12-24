@@ -50,17 +50,21 @@ class SongCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final player = context.watch<PlayerProvider>();
     final isCurrent = player.currentSong?.id == song.id;
-    return SizedBox(
-      width: 150,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
+    return LayoutBuilder(
+      builder: (context, c) {
+        final artSize = (c.maxWidth.isFinite && c.maxWidth < 150) ? c.maxWidth : 150.0;
+        return SizedBox(
+          width: artSize,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Artwork(url: song.image, size: 150),
+                Stack(
+                  children: [
+                    Artwork(url: song.image, size: artSize),
                 if (isCurrent)
                   Positioned(
                     left: 8,
@@ -89,12 +93,14 @@ class SongCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(song.cleanTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            Text(song.displayArtist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55))),
-          ],
-        ),
-      ),
+                const SizedBox(height: 8),
+                Text(song.cleanTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(song.displayArtist, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55))),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -114,21 +120,28 @@ class MediaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 140,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Column(
-          children: [
-            ClipOval(child: circle ? Artwork(url: item.image, size: 130, radius: BorderRadius.circular(65)) : Artwork(url: item.image, size: 140)),
-            const SizedBox(height: 8),
-            Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            if (item.subtitle.isNotEmpty)
-              Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55))),
-          ],
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final base = circle ? 130.0 : 140.0;
+        final artSize = (c.maxWidth.isFinite && c.maxWidth < base) ? c.maxWidth : base;
+        return SizedBox(
+          width: artSize,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipOval(child: circle ? Artwork(url: item.image, size: artSize, radius: BorderRadius.circular(artSize / 2)) : Artwork(url: item.image, size: artSize)),
+                const SizedBox(height: 8),
+                Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                if (item.subtitle.isNotEmpty)
+                  Text(item.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.55))),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
