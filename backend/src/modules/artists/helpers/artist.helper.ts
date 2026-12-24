@@ -9,6 +9,17 @@ import type {
 } from '#modules/artists/models'
 import type { z } from 'zod'
 
+const safeJson = <T = unknown>(value: unknown): T | null => {
+  if (value == null || value === '') return null
+  if (typeof value !== 'string') return (value as T) ?? null
+  try {
+    return JSON.parse(value) as T
+  } catch {
+    // Upstream sometimes returns plain text instead of JSON for bio/similar fields.
+    return value as T
+  }
+}
+
 export const createArtistPayload = (artist: z.infer<typeof ArtistAPIResponseModel>): z.infer<typeof ArtistModel> => ({
   id: artist.artistId || artist.id,
   name: artist.name,
@@ -19,7 +30,7 @@ export const createArtistPayload = (artist: z.infer<typeof ArtistAPIResponseMode
   isVerified: artist.isVerified || null,
   dominantLanguage: artist.dominantLanguage || null,
   dominantType: artist.dominantType || null,
-  bio: artist.bio ? JSON.parse(artist.bio) : null,
+  bio: safeJson(artist.bio),
   dob: artist.dob || null,
   fb: artist.fb || null,
   twitter: artist.twitter || null,
@@ -36,7 +47,7 @@ export const createArtistPayload = (artist: z.infer<typeof ArtistAPIResponseMode
       name: similarArtist.name,
       url: similarArtist.perma_url,
       image: createImageLinks(similarArtist.image_url),
-      languages: similarArtist.languages ? JSON.parse(similarArtist.languages) : null,
+      languages: safeJson(similarArtist.languages),
       wiki: similarArtist.wiki,
       dob: similarArtist.dob,
       fb: similarArtist.fb,
@@ -45,8 +56,8 @@ export const createArtistPayload = (artist: z.infer<typeof ArtistAPIResponseMode
       type: similarArtist.type,
       dominantType: similarArtist.dominantType,
       aka: similarArtist.aka,
-      bio: similarArtist.bio ? JSON.parse(similarArtist.bio) : null,
-      similarArtists: similarArtist.similar ? JSON.parse(similarArtist.similar) : null,
+      bio: safeJson(similarArtist.bio),
+      similarArtists: safeJson(similarArtist.similar),
     })) || null,
 })
 
